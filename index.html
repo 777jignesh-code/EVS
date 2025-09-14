@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apartment Maintenance Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* Login Modal Styles */
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        
+        .login-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .login-logo {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            color: white;
+            font-size: 30px;
+        }
+        
+        .login-form {
+            margin-top: 20px;
+        }
+        
+        .login-form select, .login-form input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .remember-me {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .remember-me input {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .login-btn {
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .login-error {
+            color: #f44336;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        /* Outstanding Amount Indicator */
+        .outstanding-amount {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #1a2a6c;
+            display: none;
+        }
+        
+        .outstanding-amount.paid {
+            border-left-color: #4CAF50;
+        }
+        
+        .outstanding-amount.pending {
+            border-left-color: #ff9800;
+        }
+        
+        /* Flat Status Grid */
+        .flat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .flat-box {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        
+        .flat-box.paid {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .flat-box.pending {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .flat-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        /* Report Section */
+        .report-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+        
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        .report-table th, .report-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .report-table th {
+            background-color: #1a2a6c;
+            color: white;
+        }
+        
+        /* Report Controls */
+        .report-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .report-controls select, .report-controls button {
+            padding: 10px 15px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        /* Original Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+        
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        header {
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .user-info i {
+            margin-right: 5px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .logo i {
+            font-size: 40px;
+            color: #1a2a6c;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #1a2a6c;
+            color: #1a2a6c;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 25px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            background: #f9f9f9;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            border-color: #1a2a6c;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.2);
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #6c757d, #5a6268);
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #28a745, #20c997);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.5s forwards;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        
+        .notification.error {
+            background: #f44336;
+        }
+        
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+            table-layout: auto;
+        }
+        
+        .records-table th, .records-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            vertical-align: middle;
+        }
+        
+        .records-table th {
+            background-color: #1a2a6c;
+            color: white;
+        }
+        
+        .records-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        .records-table tr:hover {
+            background-color: #e9e9e9;
+        }
+
+        .details-cell {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.4;
+            gap: 2px;
+        }
+        .details-cell strong {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .details-cell small {
+            color: #555;
+            font-size: 11px;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .table-responsive-wrapper {
+            overflow-x: auto;
+            width: 100%;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .section-title {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #1a2a6c;
+            position: relative;
+            padding-bottom: 10px;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+        }
+        
+        .sync-status {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-top: 5px;
+        }
+         footer {
+            text-align: center;
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            width: 100%;
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 5px;
+            }
+            .container {
+                padding-left: 5px;
+                padding-right: 5px;
+                margin: 10px auto;
+                width: calc(100% - 10px);
+            }
+            .tab-content {
+                padding: 15px;
+            }
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+                margin-bottom: 0;
+            }
+            .form-row .form-group {
+                margin-bottom: 20px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .records-table {
+                font-size: 12px;
+            }
+            .records-table th, .records-table td {
+                padding: 8px;
+            }
+            .flat-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+            .report-controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="login-modal" id="login-modal">
+        <div class="login-container">
+            <div class="login-logo">
+                <i class="fas fa-building"></i>
+            </div>
+            <h2>Shree Vallabh Shrusti Apt</h2>
+            <p>Maintenance Data Entry Portal</p>
+            
+            <div class="login-form">
+                <select id="user-role">
+                    <option value="">Select User Role</option>
+                    <option value="admin">Admin</option>
+                    <option value="secretary">Secretary</option>
+                    <option value="treasurer">Treasurer</option>
+                </select>
+                
+                <input type="password" id="password" placeholder="Enter Password">
+                
+                <div class="remember-me">
+                    <input type="checkbox" id="remember-me">
+                    <label for="remember-me">Remember Me</label>
+                </div>
+                
+                <button class="login-btn" onclick="login()">Login</button>
+                
+                <div class="login-error" id="login-error">
+                    Invalid credentials. Please try again.
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container" id="main-app" style="display: none;">
+        <header>
+            <div id="user-info" class="user-info" onclick="logout()">
+                <i class="fas fa-user"></i> <span id="username-display">Admin User</span>
+            </div>
+            <div class="logo">
+                <i class="fas fa-building"></i>
+            </div>
+            <h1>Shree Vallabh Shrusti Apt - E Wing</h1>
+            <p>Maintenance Data Entry Portal</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="payment">
+                <i class="fas fa-money-bill-wave"></i> Payment Entry
+            </div>
+            <div class="tab" data-tab="expense">
+                <i class="fas fa-file-invoice-dollar"></i> Expense Entry
+            </div>
+            <div class="tab" data-tab="records">
+                <i class="fas fa-database"></i> View Records
+            </div>
+            <div class="tab" data-tab="admin">
+                <i class="fas fa-user-cog"></i> Admin
+            </div>
+        </div>
+        
+        <!-- Payment Entry Form -->
+        <div class="tab-content active" id="payment-tab">
+            <div class="section-title">
+                <h2><i class="fas fa-money-check-alt"></i> Record Maintenance Payment</h2>
+            </div>
+            
+            <form id="payment-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="flat-no"><i class="fas fa-home"></i> Flat Number</label>
+                        <select id="flat-no" required onchange="checkOutstandingAmount()">
+                            <!-- Options will be populated dynamically by JavaScript -->
+                        </select>
+                        <div class="outstanding-amount" id="outstanding-amount">
+                            <i class="fas fa-info-circle"></i> 
+                            <span id="outstanding-text">Outstanding Amount: ₹0.00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="amount"><i class="fas fa-rupee-sign"></i> Amount Received (₹)</label>
+                        <input type="number" id="amount" placeholder="Enter amount" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payment-date"><i class="fas fa-calendar-alt"></i> Payment Date</label>
+                        <input type="date" id="payment-date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="payment-mode"><i class="fas fa-credit-card"></i> Payment Mode</label>
+                        <select id="payment-mode" required>
+                            <option value="">Select Mode</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Gpay">Google Pay</option>
+                            <option value="Other payment Mode">Other Payment Mode</option>
+                            <option value="NEFT/Bank Transfer">NEFT/Bank Transfer</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="quarter"><i class="fas fa-calendar"></i> Quarter</label>
+                    <select id="quarter" required onchange="checkOutstandingAmount()">
+                        <option value="">Select Quarter</option>
+                        <option value="Q1">Q1 (Jan-Mar)</option>
+                        <option value="Q2">Q2 (Apr-Jun)</option>
+                        <option value="Q3">Q3 (Jul-Sep)</option>
+                        <option value="Q4">Q4 (Oct-Dec)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="notes"><i class="fas fa-sticky-note"></i> Additional Notes</label>
+                    <textarea id="notes" rows="2" placeholder="Any additional information..."></textarea>
+                </div>
+                
+                <button type="submit" class="btn">
+                    <i class="fas fa-save"></i> Save Payment Record
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="syncData()">
+                    <i class="fas fa-sync-alt"></i> Sync with Google Sheets
+                </button>
+                <div class="sync-status" id="sync-status">Last sync: Never</div>
+            </form>
+        </div>
+        
+        <!-- Expense Entry Form -->
+        <div class="tab-content" id="expense-tab">
+            <div class="section-title">
+                <h2><i class="fas fa-file-invoice"></i> Record Maintenance Expense</h2>
+            </div>
+            
+            <form id="expense-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="expense-date"><i class="fas fa-calendar-alt"></i> Expense Date</label>
+                        <input type="date" id="expense-date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="expense-amount"><i class="fas fa-rupee-sign"></i> Amount (₹)</label>
+                        <input type="number" id="expense-amount" placeholder="Enter amount" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="expense-category"><i class="fas fa-tags"></i> Expense Category</label>
+                    <select id="expense-category" required>
+                        <option value="">Select Category</option>
+                        <option value="Lift Maintenance">Lift Maintenance</option>
+                        <option value="Electricity Bill">Electricity Bill</option>
+                        <option value="Water Supply">Water Supply</option>
+                        <option value="Electrician">Electrician</option>
+                        <option value="Drainage Maintenance">Drainage Maintenance</option>
+                        <option value="Water Pump Repair">Water Pump Repair</option>
+                        <option value="Janitor/Sweeper">Janitor/Sweeper</option>
+                        <option value="Common Maintenance">Common Maintenance</option>
+                        <option value="Miscellaneous">Miscellaneous</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="expense-description"><i class="fas fa-file-alt"></i> Expense Description</label>
+                    <textarea id="expense-description" rows="3" placeholder="Detailed description of the expense..." required></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="expense-mode"><i class="fas fa-credit-card"></i> Payment Mode</label>
+                        <select id="expense-mode" required>
+                            <option value="">Select Mode</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Online Transfer">Online Transfer</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="month"><i class="fas fa-calendar"></i> Month</label>
+                        <select id="month" required>
+                            <option value="">Select Month</option>
+                            <option value="January">January</option>
+                            <option value="February">February</option>
+                            <option value="March">March</option>
+                            <option value="April">April</option>
+                            <option value="May">May</option>
+                            <option value="June">June</option>
+                            <option value="July">July</option>
+                            <option value="August">August</option>
+                            <option value="September">September</option>
+                            <option value="October">October</option>
+                            <option value="November">November</option>
+                            <option value="December">December</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn">
+                    <i class="fas fa-save"></i> Save Expense Record
+                </button>
+                
+                <button type="button" class="btn btn-secondary" onclick="syncData()">
+                    <i class="fas fa-sync-alt"></i> Sync with Google Sheets
+                </button>
+                <div class="sync-status" id="expense-sync-status">Last sync: Never</div>
+            </form>
+        </div>
+        
+        <!-- Records View Tab -->
+        <div class="tab-content" id="records-tab">
+            <div class="section-title">
+                <h2><i class="fas fa-database"></i> View All Records</h2>
+            </div>
+            
+            <div class="form-group">
+                <button class="btn" onclick="loadRecords()">
+                    <i class="fas fa-sync-alt"></i> Refresh Records from Sheet
+                </button>
+                
+                <button class="btn btn-secondary" onclick="exportToCSV()">
+                    <i class="fas fa-file-export"></i> Export to CSV
+                </button>
+            </div>
+            
+            <div id="records-summary" style="margin-bottom: 15px; padding: 10px; background: #f9f9f9; border-radius: 10px;">
+                <strong>Summary:</strong> 
+                <span id="payment-amount">Payments: ₹0.00</span> | 
+                <span id="summary-expense-amount">Expenses: ₹0.00</span> | 
+                <span id="balance-amount">Balance: ₹0.00</span>
+            </div>
+            
+            <h3 style="margin-top: 20px;">Flat Status Overview</h3>
+            <div class="flat-grid" id="flat-grid">
+                <!-- Flat boxes will be generated here -->
+            </div>
+            
+            <div class="report-controls">
+                <select id="report-quarter" onchange="updateFlatStatus(ALL_RECORDS)">
+                    <option value="Q1">Q1 (Jan-Mar)</option>
+                    <option value="Q2">Q2 (Apr-Jun)</option>
+                    <option value="Q3">Q3 (Jul-Sep)</option>
+                    <option value="Q4">Q4 (Oct-Dec)</option>
+                </select>
+                <button class="btn btn-success" onclick="generateOutstandingReport()">
+                    <i class="fas fa-file-pdf"></i> Generate Outstanding Report (PDF)
+                </button>
+            </div>
+            
+            <div id="records-container" style="margin-top: 20px;">
+                <p style="text-align: center; padding: 20px; color: #666;">No records found. Add some records or sync with Google Sheets.</p>
+            </div>
+            
+            <div id="outstanding-report" class="report-section" style="display: none;">
+                <h3>Outstanding Report - <span id="report-title"></span></h3>
+                <div id="report-content"></div>
+                <button class="btn btn-secondary" onclick="document.getElementById('outstanding-report').style.display='none'" style="margin-top: 15px;">
+                    <i class="fas fa-times-circle"></i> Close Report
+                </button>
+            </div>
+        </div>
+        
+        <!-- Admin Tab -->
+        <div class="tab-content" id="admin-tab">
+             <!-- Flat Master Management Modal -->
+            <div class="login-modal" id="flat-master-modal" style="display: none;">
+                <div class="login-container">
+                    <div class="login-logo">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <h2>Manage Flat Master Details</h2>
+                    <p>Select a flat to edit its details.</p>
+                    
+                    <div class="login-form">
+                        <div class="form-group">
+                            <label for="master-flat-select" style="text-align: left;">Select Flat</label>
+                            <select id="master-flat-select" onchange="populateFlatMasterForm()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="master-owner-name" style="text-align: left;">Owner Name</label>
+                            <input type="text" id="master-owner-name" placeholder="Enter owner's name">
+                        </div>
+                         <div class="form-group">
+                            <label for="master-occupancy" style="text-align: left;">Occupancy</label>
+                            <select id="master-occupancy">
+                                <option value="Owner">Owner</option>
+                                <option value="Tenant">Tenant</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="master-maintenance-amount" style="text-align: left;">Maintenance Amount (₹)</label>
+                            <input type="number" id="master-maintenance-amount" placeholder="Enter maintenance amount">
+                        </div>
+                        
+                        <button class="login-btn" onclick="saveFlatMasterChanges()">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                        <button class="login-btn" style="background: #6c757d; margin-top: 10px;" onclick="closeFlatMasterModal()">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">
+                <h2><i class="fas fa-user-cog"></i> Admin Settings</h2>
+            </div>
+            
+            <div class="form-group">
+                <label for="current-password"><i class="fas fa-lock"></i> Current Password</label>
+                <input type="password" id="current-password" placeholder="Enter current password">
+            </div>
+            
+            <div class="form-group">
+                <label for="new-password"><i class="fas fa-key"></i> New Password</label>
+                <input type="password" id="new-password" placeholder="Enter new password">
+            </div>
+            
+            <div class="form-group">
+                <label for="confirm-password"><i class="fas fa-key"></i> Confirm New Password</label>
+                <input type="password" id="confirm-password" placeholder="Confirm new password">
+            </div>
+            
+            <button class="btn btn-success" onclick="changePassword()">
+                <i class="fas fa-save"></i> Change My Password
+            </button>
+            
+            <div id="admin-controls" style="display: none; margin-top: 30px;">
+                <h3 style="margin-bottom: 20px;">Admin Controls</h3>
+                
+                <div class="form-group">
+                     <button class="btn btn-secondary" onclick="openFlatMasterModal()">
+                        <i class="fas fa-edit"></i> Manage Flat Master Details
+                    </button>
+                </div>
+
+                <div class="report-section">
+                    <h3><i class="fas fa-print"></i> Print Payment Receipts</h3>
+                    <p>Select a quarter and print all paid receipts.</p>
+                    <div class="report-controls">
+                         <select id="print-receipts-quarter">
+                            <option value="Q1">Q1 (Jan-Mar)</option>
+                            <option value="Q2">Q2 (Apr-Jun)</option>
+                            <option value="Q3">Q3 (Jul-Sep)</option>
+                            <option value="Q4">Q4 (Oct-Dec)</option>
+                        </select>
+                        <button class="btn" onclick="printAllReceipts()">
+                            <i class="fas fa-file-pdf"></i> Print All Receipts for Quarter
+                        </button>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 30px; margin-bottom: 20px;">Change User Passwords</h3>
+
+                <div class="form-group">
+                    <label for="admin-user"><i class="fas fa-user"></i> Select User</label>
+                    <select id="admin-user">
+                        <option value="admin">Admin</option>
+                        <option value="secretary">Secretary</option>
+                        <option value="treasurer">Treasurer</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="admin-new-password"><i class="fas fa-key"></i> New Password</label>
+                    <input type="password" id="admin-new-password" placeholder="Enter new password">
+                </div>
+                
+                <div class="form-group">
+                    <label for="admin-confirm-password"><i class="fas fa-key"></i> Confirm New Password</label>
+                    <input type="password" id="admin-confirm-password" placeholder="Confirm new password">
+                </div>
+                
+                <button class="btn btn-success" onclick="adminChangePassword()">
+                    <i class="fas fa-save"></i> Change User Password
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i> <span id="notification-text">Operation completed successfully!</span>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        var DEPLOYMENT_ID = 'AKfycbz7qbxy5XQ1XMq_3ambP9SlEF8E1rFazsv8hDXYNC1ehVAroogp8BWh0tI5WWe6gcga'; // <-- IMPORTANT: PASTE YOUR NEW ID HERE
+        var SPREADSHEET_ID = '142P0R_ox62y2Eo2cDobBJU9kPzQLJ_VtjONoe2Qpx-A';
+        var SCRIPT_URL = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec`;
+        
+        // --- GLOBAL STATE ---
+        let CURRENT_USER = null;
+        let ALL_RECORDS = [];
+        let FLAT_MASTER_DATA = {};
+
+        // Base64 encoded stamp image
+        const STAMP_IMAGE_B64 = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAJgAmADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIREAPwD2aiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigA-hOYRE9XRXyj8Cjgk4n1dit-RH2CtDzw';
+        
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser && localStorage.getItem('rememberMe') === 'true') {
+                CURRENT_USER = JSON.parse(savedUser);
+                showMainApp();
+            } else {
+                document.getElementById('login-modal').style.display = 'flex';
+            }
+            initializeFlatMasterData();
+            populateFlatDropdowns();
+            setupEventListeners();
+            generateFlatGrid();
+            setDefaults();
+        });
+
+        function setupEventListeners() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.getAttribute('data-tab')));
+            });
+            document.getElementById('payment-form').addEventListener('submit', e => { e.preventDefault(); savePayment(); });
+            document.getElementById('expense-form').addEventListener('submit', e => { e.preventDefault(); saveExpense(); });
+        }
+        
+        function setDefaults() {
+            const today = new Date();
+            document.getElementById('payment-date').value = today.toISOString().split('T')[0];
+            document.getElementById('expense-date').value = today.toISOString().split('T')[0];
+            
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('month').value = months[today.getMonth()];
+            
+            const quarterMap = { 0: 'Q1', 1: 'Q1', 2: 'Q1', 3: 'Q2', 4: 'Q2', 5: 'Q2', 6: 'Q3', 7: 'Q3', 8: 'Q3', 9: 'Q4', 10: 'Q4', 11: 'Q4' };
+            const currentQuarter = quarterMap[today.getMonth()];
+            document.getElementById('quarter').value = currentQuarter;
+            document.getElementById('report-quarter').value = currentQuarter;
+            document.getElementById('print-receipts-quarter').value = currentQuarter;
+        }
+
+        // --- AUTHENTICATION ---
+        function login() {
+            const userRole = document.getElementById('user-role').value;
+            const password = document.getElementById('password').value;
+            const passwords = JSON.parse(localStorage.getItem('userPasswords')) || {'admin': 'admin123', 'secretary': 'S123', 'treasurer': 'T123'};
+            if (!userRole || password !== passwords[userRole]) {
+                showError('Invalid credentials. Please try again.');
+                return;
+            }
+            CURRENT_USER = { role: userRole, name: userRole.charAt(0).toUpperCase() + userRole.slice(1) };
+            if (document.getElementById('remember-me').checked) {
+                localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+                localStorage.setItem('rememberMe', 'true');
+            } else {
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('rememberMe');
+            }
+            showMainApp();
+        }
+
+        function logout() {
+            CURRENT_USER = null;
+            ALL_RECORDS = [];
+            localStorage.removeItem('currentUser');
+            document.getElementById('login-modal').style.display = 'flex';
+            document.getElementById('main-app').style.display = 'none';
+        }
+
+        function showMainApp() {
+            document.getElementById('login-modal').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            document.getElementById('username-display').textContent = CURRENT_USER.name;
+            document.getElementById('admin-controls').style.display = (CURRENT_USER.role === 'admin') ? 'block' : 'none';
+            loadRecords();
+        }
+        
+        // --- DATA HANDLING ---
+        async function loadRecords() {
+            showNotification('Loading records from Google Sheet...');
+            let sheetRecords = [];
+            try {
+                const response = await fetch(`${SCRIPT_URL}?action=getRecords&spreadsheetId=${SPREADSHEET_ID}&t=${new Date().getTime()}`);
+                if (!response.ok) throw new Error(`Network response error: ${response.statusText}`);
+                const result = await response.json();
+                if (result.status === 'success' && Array.isArray(result.data)) {
+                    sheetRecords = result.data.map(r => {
+                        if (r.hasOwnProperty('flatNo')) r.type = 'payment';
+                        else if (r.hasOwnProperty('category')) r.type = 'expense';
+                        return r;
+                    });
+                    showNotification('Records loaded successfully!', false);
+                } else {
+                    throw new Error(result.message || 'Failed to parse records from sheet.');
+                }
+            } catch (error) {
+                showNotification(`Could not load from Sheet. Error: ${error.message}`, true);
+                console.error("Fetch records error:", error);
+            }
+            const localRecords = JSON.parse(localStorage.getItem('records') || '[]');
+            const recordsMap = new Map();
+            sheetRecords.forEach(r => { if(r.timestamp) recordsMap.set(r.timestamp, r); });
+            localRecords.forEach(r => { recordsMap.set(r.timestamp, r); });
+            
+            ALL_RECORDS = Array.from(recordsMap.values());
+            ALL_RECORDS.forEach(r => { r.amount = parseFloat(r.amount) || 0; });
+            
+            ALL_RECORDS.sort((a, b) => new Date(b.date || b.Date) - new Date(a.date || a.Date));
+            
+            updateAllUI(ALL_RECORDS);
+        }
+
+        function saveRecord(record) {
+            let localRecords = JSON.parse(localStorage.getItem('records') || '[]');
+            localRecords.push(record);
+            localStorage.setItem('records', JSON.stringify(localRecords));
+            ALL_RECORDS.unshift(record); // Add to the top of the live records
+            updateAllUI(ALL_RECORDS);
+        }
+        
+        function syncData() {
+            showNotification('Syncing data with Google Sheets...');
+            const localRecords = JSON.parse(localStorage.getItem('records') || '[]');
+            if (localRecords.length === 0) {
+                showNotification('No new local records to sync.', false);
+                return;
+            }
+            const payload = { spreadsheetId: SPREADSHEET_ID, records: localRecords };
+            fetch(SCRIPT_URL, {
+                method: 'POST', mode: 'no-cors', redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            })
+            .then(() => {
+                showNotification('Sync initiated. Refreshing data from sheet...');
+                const now = new Date().toLocaleString('en-IN');
+                document.getElementById('sync-status').textContent = `Last sync: ${now}`;
+                document.getElementById('expense-sync-status').textContent = `Last sync: ${now}`;
+                localStorage.setItem('records', '[]');
+                setTimeout(loadRecords, 1500);
+            })
+            .catch(error => {
+                showNotification('Sync failed due to a network error.', true);
+                console.error('Error syncing data:', error);
+            });
+        }
+        
+        // --- UI UPDATE & HELPER FUNCTIONS ---
+        function updateAllUI(records) {
+            displayTotalsAndBalance(records);
+            updateFlatStatus(records);
+            displayAllRecords(records);
+        }
+
+        function parseAndFormatDate(dateInput) {
+            if (!dateInput) return 'N/A';
+
+            let dateToProcess;
+
+            if (dateInput instanceof Date) {
+                dateToProcess = dateInput;
+            } 
+            else if (typeof dateInput === 'string') {
+                const dateString = dateInput.split('T')[0];
+                dateToProcess = new Date(dateString + 'T00:00:00');
+            } 
+            else {
+                return 'N/A';
+            }
+
+            if (isNaN(dateToProcess.getTime())) {
+                return 'N/A';
+            }
+
+            const day = String(dateToProcess.getDate()).padStart(2, '0');
+            const month = String(dateToProcess.getMonth() + 1).padStart(2, '0');
+            const year = dateToProcess.getFullYear();
+
+            return `${day}/${month}/${year}`;
+        }
+
+        function displayTotalsAndBalance(records) {
+            let totalPayments = 0, totalExpenses = 0;
+            if (!Array.isArray(records)) return;
+
+            for (const r of records) {
+                const amount = parseFloat(r.amount) || 0;
+                if (r.type === 'payment') {
+                    totalPayments += amount;
+                } else if (r.type === 'expense') {
+                    totalExpenses += amount;
+                }
+            }
+            const balance = totalPayments - totalExpenses;
+            document.getElementById('payment-amount').textContent = `Payments: ₹${totalPayments.toFixed(2)}`;
+            document.getElementById('summary-expense-amount').textContent = `Expenses: ₹${totalExpenses.toFixed(2)}`;
+            const balanceElement = document.getElementById('balance-amount');
+            balanceElement.textContent = `Balance: ₹${balance.toFixed(2)}`;
+            balanceElement.style.color = balance >= 0 ? '#4CAF50' : '#f44336';
+        }
+        
+        function printIndividualReceipt(timestamp) {
+            const record = ALL_RECORDS.find(rec => rec.timestamp === timestamp);
+            if (record) {
+                if (FLAT_MASTER_DATA[record.flatNo]) {
+                    generateReceiptPDF(record);
+                } else {
+                    showNotification(`Cannot generate receipt: Master data for ${record.flatNo} not found.`, true);
+                }
+            } else {
+                showNotification('Could not find the selected record to print.', true);
+            }
+        }
+
+        function displayAllRecords(records) {
+            const container = document.getElementById('records-container');
+            const recentRecords = records.slice(0, 10);
+
+             if (recentRecords.length === 0) {
+                container.innerHTML = '<p style="text-align: center; padding: 20px; color: #666;">No records found.</p>';
+                return;
+            }
+
+            let html = `<h3>Last 10 Transactions</h3><div class="table-responsive-wrapper"><table class="records-table"><thead><tr><th>Date</th><th>Type</th><th>Details</th><th>Amount</th><th>Mode</th><th>By</th><th>Actions</th></tr></thead><tbody>`;
+            recentRecords.forEach(r => {
+                const date = parseAndFormatDate(r.date || r.Date);
+                const detailsHtml = r.type === 'payment' 
+                    ? `<div class="details-cell"><strong>${r.flatNo} (${r.quarter})</strong><small>${r.notes || ''}</small></div>` 
+                    : `<div class="details-cell"><strong>${r.category} (${r.month})</strong><small>${r.description || ''}</small></div>`;
+      
+                let actionButton = '';
+                if (r.type === 'payment' && r.flatNo !== 'Misc-Payments' && CURRENT_USER.role === 'admin') {
+                    actionButton = `<a href="#" onclick="event.preventDefault(); printIndividualReceipt('${r.timestamp}');" style="font-size: 12px; font-weight: bold; text-decoration: none;">Print</a>`;
+                }
+                
+                html += `<tr><td>${date}</td><td>${r.type}</td><td>${detailsHtml}</td><td>₹${r.amount.toFixed(2)}</td><td>${r.mode || ''}</td><td>${r.enteredBy || ''}</td><td>${actionButton}</td></tr>`;
+            });
+            html += `</tbody></table></div><p style="text-align: center; font-size: 12px; color: #666; margin-top: 10px;">Showing the last 10 records. Export to CSV for full history.</p>`;
+            container.innerHTML = html;
+        }
+
+        function updateFlatStatus(records) {
+            const selectedQuarter = document.getElementById('report-quarter').value;
+            document.querySelectorAll('.flat-box').forEach(box => {
+                const flatNo = box.getAttribute('data-flat');
+                const requiredAmount = FLAT_MASTER_DATA[flatNo] ? FLAT_MASTER_DATA[flatNo].amount : 0;
+                const totalPaid = records
+                    .filter(r => r.type === 'payment' && r.flatNo === flatNo && r.quarter === selectedQuarter)
+                    .reduce((sum, current) => sum + (current.amount || 0), 0);
+                if (totalPaid >= requiredAmount) {
+                    box.className = 'flat-box paid';
+                } else {
+                    box.className = 'flat-box pending';
+                }
+            });
+        }
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab, .tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            if (tabName === 'records' || tabName === 'admin') {
+                setDefaults(); 
+                updateAllUI(ALL_RECORDS);
+            }
+        }
+        
+        function generateFlatGrid() {
+            const flatGrid = document.getElementById('flat-grid');
+            flatGrid.innerHTML = '';
+            Object.keys(FLAT_MASTER_DATA).forEach(flatNo => {
+                const flatBox = document.createElement('div');
+                flatBox.className = 'flat-box pending';
+                flatBox.textContent = flatNo;
+                flatBox.setAttribute('data-flat', flatNo);
+                flatBox.addEventListener('click', () => {
+                    document.getElementById('flat-no').value = flatNo;
+                    checkOutstandingAmount();
+                    switchTab('payment');
+                });
+                flatGrid.appendChild(flatBox);
+            });
+        }
+
+        function checkOutstandingAmount() {
+            const flatNo = document.getElementById('flat-no').value;
+            const quarter = document.getElementById('quarter').value;
+            const outstandingEl = document.getElementById('outstanding-amount');
+            if (!flatNo || flatNo === 'Misc-Payments' || !quarter) {
+                outstandingEl.style.display = 'none';
+                return;
+            }
+            const due = FLAT_MASTER_DATA[flatNo] ? FLAT_MASTER_DATA[flatNo].amount : 0;
+            const totalPaid = ALL_RECORDS
+                .filter(r => r.type === 'payment' && r.flatNo === flatNo && r.quarter === quarter)
+                .reduce((sum, current) => sum + (current.amount || 0), 0);
+            const isPaidInFull = totalPaid >= due;
+            outstandingEl.className = 'outstanding-amount ' + (isPaidInFull ? 'paid' : 'pending');
+            document.getElementById('outstanding-text').textContent = isPaidInFull 
+                ? `Paid in full: ₹${totalPaid.toFixed(2)}` 
+                : `Outstanding: ₹${(due - totalPaid).toFixed(2)}`;
+            document.getElementById('amount').value = (due - totalPaid);
+            outstandingEl.style.display = 'block';
+        }
+
+        function generateReceiptNumber(record) {
+            const uniquePart = new Date(record.timestamp).getTime().toString().slice(-6);
+            return `${record.flatNo}-${record.quarter}-${uniquePart}`;
+        }
+        
+        function savePayment() {
+            const record = {
+                type: 'payment', flatNo: document.getElementById('flat-no').value,
+                amount: parseFloat(document.getElementById('amount').value), date: document.getElementById('payment-date').value,
+                mode: document.getElementById('payment-mode').value, quarter: document.getElementById('quarter').value,
+                notes: document.getElementById('notes').value, timestamp: new Date().toISOString(), enteredBy: CURRENT_USER.name,
+            };
+
+            if (record.flatNo && record.flatNo !== 'Misc-Payments') {
+                record.receiptNo = generateReceiptNumber(record);
+            }
+
+            if (!record.flatNo || !record.amount || !record.date || !record.mode || !record.quarter) {
+                showNotification('Please fill all required fields', true); return;
+            }
+            if (record.flatNo !== 'Misc-Payments' && ALL_RECORDS.some(r => r.type === 'payment' && r.flatNo === record.flatNo && r.quarter === record.quarter && r.amount === record.amount)) {
+                showNotification('This exact payment (same quarter and amount) has already been recorded.', true); return;
+            }
+            saveRecord(record);
+            document.getElementById('payment-form').reset();
+            setDefaults();
+            showNotification('Payment saved locally. Sync to save to sheet.');
+        }
+
+        function saveExpense() {
+            const record = {
+                type: 'expense', date: document.getElementById('expense-date').value,
+                amount: parseFloat(document.getElementById('expense-amount').value), category: document.getElementById('expense-category').value,
+                description: document.getElementById('expense-description').value, mode: document.getElementById('expense-mode').value,
+                month: document.getElementById('month').value, timestamp: new Date().toISOString(), enteredBy: CURRENT_USER.name,
+            };
+             if (!record.date || !record.amount || !record.category || !record.description || !record.mode || !record.month) {
+                showNotification('Please fill all required fields', true); return;
+            }
+            saveRecord(record);
+            document.getElementById('expense-form').reset();
+            setDefaults();
+            showNotification('Expense saved locally. Sync to save to sheet.');
+        }
+        
+        function showError(message) {
+            const errorElement = document.getElementById('login-error');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+            setTimeout(() => { errorElement.style.display = 'none'; }, 3000);
+        }
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notification-text');
+            notificationText.textContent = message;
+            notification.className = isError ? 'notification error' : 'notification';
+            notification.style.display = 'block';
+            setTimeout(() => { notification.style.display = 'none'; }, 4000);
+        }
+
+        // --- PASSWORD AND REPORTING FUNCTIONS ---
+        function generateOutstandingReport() {
+            const records = ALL_RECORDS;
+            const selectedQuarter = document.getElementById('report-quarter').value;
+            const reportContent = document.getElementById('report-content');
+            const reportSection = document.getElementById('outstanding-report');
+            const quarterNames = {'Q1': 'Q1 (Jan-Mar)', 'Q2': 'Q2 (Apr-Jun)', 'Q3': 'Q3 (Jul-Sep)', 'Q4': 'Q4 (Oct-Dec)'};
+            document.getElementById('report-title').textContent = quarterNames[selectedQuarter] || selectedQuarter;
+            
+            let reportData = [];
+            let totalDue = 0, totalPaid = 0;
+
+            Object.keys(FLAT_MASTER_DATA).sort().forEach(flat => {
+                const dueAmount = FLAT_MASTER_DATA[flat].amount;
+                const paidAmount = records
+                    .filter(r => r.type === 'payment' && r.flatNo === flat && r.quarter === selectedQuarter)
+                    .reduce((sum, r) => sum + r.amount, 0);
+
+                reportData.push({
+                    flat: flat, due: dueAmount, paid: paidAmount,
+                    balance: dueAmount - paidAmount, status: paidAmount >= dueAmount ? 'Paid' : 'Pending'
+                });
+                totalDue += dueAmount;
+                totalPaid += paidAmount;
+            });
+            
+            let html = `<div class="table-responsive-wrapper"><table class="report-table"><thead><tr><th>Flat No</th><th>Status</th><th>Due</th><th>Paid</th><th>Balance</th></tr></thead><tbody>`;
+            reportData.forEach(item => {
+                html += `<tr><td>${item.flat}</td><td>${item.status}</td><td>₹${item.due.toFixed(2)}</td><td>₹${item.paid.toFixed(2)}</td><td>₹${item.balance.toFixed(2)}</td></tr>`;
+            });
+            const totalBalance = totalDue - totalPaid;
+            html += `<tr style="font-weight: bold;"><td colspan="2">Total</td><td>₹${totalDue.toFixed(2)}</td><td>₹${totalPaid.toFixed(2)}</td><td>₹${totalBalance.toFixed(2)}</td></tr></tbody></table></div>`;
+            reportContent.innerHTML = html;
+            reportSection.style.display = 'block';
+            
+            generatePDFReport(reportData, selectedQuarter, totalDue, totalPaid, totalBalance);
+            reportSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function generatePDFReport(reportData, quarter, totalDue, totalPaid, totalBalance) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text('Shree Vallabh Shrusti Apt - E Wing', 105, 15, { align: 'center' });
+            doc.setFontSize(16);
+            doc.text('Maintenance Outstanding Report', 105, 22, { align: 'center' });
+            
+            const quarterNames = {'Q1': 'Q1 (Jan-Mar)', 'Q2': 'Q2 (Apr-Jun)', 'Q3': 'Q3 (Jul-Sep)', 'Q4': 'Q4 (Oct-Dec)'};
+            doc.setFontSize(12);
+            doc.text(`Report For: ${quarterNames[quarter]}`, 14, 32);
+            doc.text(`Report Date: ${parseAndFormatDate(new Date())}`, 14, 38);
+            
+            const tableData = reportData.map(item => [item.flat, item.status, `₹${item.due.toFixed(2)}`, `₹${item.paid.toFixed(2)}`, `₹${item.balance.toFixed(2)}`]);
+            
+            doc.autoTable({
+                startY: 45,
+                head: [['Flat No', 'Status', 'Due', 'Paid', 'Balance']],
+                body: tableData, theme: 'grid', headStyles: { fillColor: [26, 42, 108] }
+            });
+            
+            const lastCell = doc.autoTable.previous.finalY;
+            doc.text(`Total Due: ₹${totalDue.toFixed(2)}`, 14, lastCell + 10);
+            doc.text(`Total Paid: ₹${totalPaid.toFixed(2)}`, 14, lastCell + 16);
+            doc.text(`Total Outstanding: ₹${totalBalance.toFixed(2)}`, 14, lastCell + 22);
+            
+            // Reverted to download behavior as requested
+            const fileName = `Maintenance_Report_${quarter}_${new Date().toISOString().slice(0, 10)}.pdf`;
+            doc.save(fileName);
+            showNotification('PDF report downloaded successfully!');
+        }
+
+        // Helper function to draw a single receipt on a jsPDF document instance
+        function drawReceiptOnPage(doc, paymentData) {
+            const flatInfo = FLAT_MASTER_DATA[paymentData.flatNo];
+
+            if (!flatInfo) return; // Should be pre-validated but good practice
+
+            const ownerName = flatInfo.owner;
+            const requiredAmount = flatInfo.amount;
+
+            const totalPaidForQuarter = ALL_RECORDS
+                .filter(r => r.type === 'payment' && r.flatNo === paymentData.flatNo && r.quarter === paymentData.quarter && new Date(r.date) <= new Date(paymentData.date))
+                .reduce((sum, current) => sum + (current.amount || 0), 0);
+            
+            const outstandingBalance = requiredAmount - totalPaidForQuarter;
+
+            // Ensure receipt number exists
+            if (!paymentData.receiptNo) {
+                paymentData.receiptNo = generateReceiptNumber(paymentData);
+                const recordIndex = ALL_RECORDS.findIndex(r => r.timestamp === paymentData.timestamp);
+                if (recordIndex > -1) ALL_RECORDS[recordIndex].receiptNo = paymentData.receiptNo;
+            }
+            const receiptNo = paymentData.receiptNo;
+            
+            // --- PDF CONTENT ---
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.text('Shree Vallabh Shrusti Co-op Housing Service Society', 105, 20, { align: 'center' });
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.text('LP Savani School Road, Raj Corner cross Road, TP-10 Pal Surat', 105, 27, { align: 'center' });
+            doc.text('Reg No: SRT/C(H)7697, Reg Date: 4-10-2013', 105, 32, { align: 'center' });
+            
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.text('SHREE VALLABH SHRUSTI E-WING', 105, 42, { align: 'center' });
+            doc.setLineWidth(0.5);
+            doc.line(65, 44, 145, 44);
+            
+            doc.setFontSize(14);
+            doc.text('Maintenance Payment Receipt', 105, 52, { align: 'center' });
+            
+            // Payer Info Block
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.text(`Flat No:`, 58, 65, { align: 'right' });
+            doc.text(`Date:`, 153, 65, { align: 'right' });
+            doc.text(`Flat Holder Name:`, 58, 72, { align: 'right' });
+            doc.text('Receipt No:', 153, 72, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.text(String(paymentData.flatNo), 60, 65);
+            doc.text(parseAndFormatDate(paymentData.date), 155, 65);
+            doc.text(ownerName, 60, 72);
+            doc.text(receiptNo, 155, 72);
+            
+            // Details Table
+            const tableBody = [
+                ['1', 'Admission Fees', ''], ['2', 'Share fees', ''],
+                ['3', 'Share Transfer fees', ''], ['4', 'Maintenance fees', `${paymentData.amount.toFixed(2)}`],
+                ['5', 'Development fees', ''], ['6', 'Penalty fees / Late payment', ''], ['7', 'Others', ''],
+            ];
+            
+            doc.autoTable({
+                startY: 80, head: [['Sr. No', 'Details', 'Amount']], body: tableBody,
+                theme: 'grid', styles: { fontSize: 10 },
+                headStyles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220], textColor: [0,0,0] },
+                columnStyles: { 0: {halign: 'center'}, 2: { halign: 'right' } }
+            });
+            let finalY = doc.autoTable.previous.finalY;
+            
+            // Payment Summary
+            const summaryData = [
+                ['Amount Paid (Rs):', `Rs. ${paymentData.amount.toFixed(2)}`], ['Payment Mode:', paymentData.mode],
+                ['For Quarter:', paymentData.quarter], ['Remarks:', paymentData.notes || 'Maintenance fees'],
+                ['Outstanding Balance:', `Rs. ${(outstandingBalance < 0 ? 0 : outstandingBalance).toFixed(2)}`],
+            ];
+            summaryData.forEach((row, index) => {
+                doc.setFont('helvetica', 'bold'); doc.text(row[0], 20, finalY + 10 + (index * 7));
+                doc.setFont('helvetica', 'normal'); doc.text(row[1], 70, finalY + 10 + (index * 7));
+            });
+            finalY += (summaryData.length * 7) + 10;
+            
+            // Signature and Stamp
+            doc.setFont('helvetica', 'bold');
+            doc.text('Signature:', 150, finalY + 15);
+            if (STAMP_IMAGE_B64) doc.addImage(STAMP_IMAGE_B64, 'JPEG', 150, finalY + 17, 30, 30);
+            
+            // Footer line
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'italic');
+            doc.setTextColor(150);
+            doc.text('This is a system generated receipt & does not require signature', 105, 285, { align: 'center' });
+        }
+        
+        // Generates a single PDF for one payment record
+        function generateReceiptPDF(paymentData) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            drawReceiptOnPage(doc, paymentData);
+
+            // Reverted to download behavior as requested
+            const receiptNo = paymentData.receiptNo || 'receipt';
+            const fileName = `Receipt_${paymentData.flatNo}_${paymentData.quarter}-${receiptNo.split('-').pop()}.pdf`;
+            doc.save(fileName);
+        }
+        
+        // Generates and opens individual PDF receipts for all payments in a quarter
+        function printAllReceipts() {
+            const selectedQuarter = document.getElementById('print-receipts-quarter').value;
+            showNotification(`Starting to generate receipts for ${selectedQuarter}. Please wait...`, false);
+
+            const paymentsToPrint = ALL_RECORDS
+                .filter(r => r.type === 'payment' && r.quarter === selectedQuarter && r.flatNo !== 'Misc-Payments' && FLAT_MASTER_DATA[r.flatNo])
+                .sort((a, b) => {
+                    const flatA = a.flatNo.toUpperCase();
+                    const flatB = b.flatNo.toUpperCase();
+                    if (flatA < flatB) return -1;
+                    if (flatA > flatB) return 1;
+                    return new Date(a.date) - new Date(b.date);
+                });
+
+            if (paymentsToPrint.length === 0) {
+                showNotification(`No paid records found for any flat in ${selectedQuarter}.`, true);
+                return;
+            }
+            
+            let generatedCount = 0;
+            paymentsToPrint.forEach((payment, index) => {
+                // Use setTimeout to avoid pop-up blockers by spacing out the calls
+                setTimeout(() => {
+                    generateReceiptPDF(payment);
+                    generatedCount++;
+                }, index * 500); // 500ms delay between each PDF
+            });
+            
+            // Show a final notification after all PDFs have been initiated.
+            setTimeout(() => {
+                 if (generatedCount > 0) {
+                    showNotification(`Initiated downloads for ${generatedCount} receipts. Check your browser downloads.`, false);
+                 }
+            }, (paymentsToPrint.length * 500) + 250);
+        }
+
+        function exportToCSV() {
+            const records = ALL_RECORDS;
+            if (records.length === 0) { showNotification('No records to export', true); return; }
+            let csv = 'Type,Date,Flat/Category,Amount,Mode,Quarter/Month,Description/Notes,Receipt No,Entered By\n';
+            records.forEach(r => {
+                const date = parseAndFormatDate(r.date || r.Date);
+                csv += `"${r.type}","${date}","${r.type === 'payment' ? r.flatNo : r.category}","${r.amount}","${r.mode || ''}","${r.type === 'payment' ? r.quarter : r.month}","${(r.type === 'payment' ? r.notes || '' : r.description || '').replace(/"/g, '""')}","${r.receiptNo || ''}","${r.enteredBy || ''}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'maintenance_records.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function changePassword() {
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const passwords = JSON.parse(localStorage.getItem('userPasswords')) || {'admin': 'admin123', 'secretary': 'S123', 'treasurer': 'T123'};
+            
+            if (!currentPassword || !newPassword || !confirmPassword) { showNotification('Please fill all password fields', true); return; }
+            if (currentPassword !== passwords[CURRENT_USER.role]) { showNotification('Current password is incorrect', true); return; }
+            if (newPassword !== confirmPassword) { showNotification('New passwords do not match', true); return; }
+            
+            passwords[CURRENT_USER.role] = newPassword;
+            localStorage.setItem('userPasswords', JSON.stringify(passwords));
+            
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            showNotification('Password changed successfully!');
+        }
+        
+        function adminChangePassword() {
+            const user = document.getElementById('admin-user').value;
+            const newPassword = document.getElementById('admin-new-password').value;
+            const confirmPassword = document.getElementById('admin-confirm-password').value;
+            const passwords = JSON.parse(localStorage.getItem('userPasswords')) || {'admin': 'admin123', 'secretary': 'S123', 'treasurer': 'T123'};
+            
+            if (!newPassword || !confirmPassword) { showNotification('Please fill all password fields', true); return; }
+            if (newPassword !== confirmPassword) { showNotification('New passwords do not match', true); return; }
+            
+            passwords[user] = newPassword;
+            localStorage.setItem('userPasswords', JSON.stringify(passwords));
+            
+            document.getElementById('admin-new-password').value = '';
+            document.getElementById('admin-confirm-password').value = '';
+            showNotification(`Password for ${user} changed successfully!`);
+        }
+
+        // --- FLAT MASTER MANAGEMENT ---
+        function initializeFlatMasterData() {
+            const storedData = localStorage.getItem('flatMasterData');
+            if (storedData) {
+                FLAT_MASTER_DATA = JSON.parse(storedData);
+            } else {
+                FLAT_MASTER_DATA = {
+                    "E-101": { owner: "Sunil Valekar", amount: 2600, occupancy: "Owner" },
+                    "E-102": { owner: "Rameshbhai A Patel", amount: 2200, occupancy: "Owner" },
+                    "E-103": { owner: "Naresh D Parekh", amount: 2600, occupancy: "Owner" },
+                    "E-104": { owner: "Nita S Kansara", amount: 2600, occupancy: "Owner" },
+                    "E-201": { owner: "Jignesh R Patel", amount: 2200, occupancy: "Owner" },
+                    "E-202": { owner: "Hasmukh V Lad", amount: 2600, occupancy: "Owner" },
+                    "E-203": { owner: "Sandeep G Shinde", amount: 2200, occupancy: "Owner" },
+                    "E-204": { owner: "Daxa K Keriwala", amount: 2600, occupancy: "Owner" },
+                    "E-301": { owner: "Nitesh Bharatia", amount: 2600, occupancy: "Owner" },
+                    "E-302": { owner: "Mitesh R Patel", amount: 2200, occupancy: "Owner" },
+                    "E-303": { owner: "Ajay I Shah", amount: 2600, occupancy: "Owner" },
+                    "E-304": { owner: "PravinKantilal Tank", amount: 2600, occupancy: "Owner" },
+                    "E-401": { owner: "Rajubhai V Ghervara", amount: 2200, occupancy: "Owner" },
+                    "E-402": { owner: "Twinkle D Shah", amount: 2200, occupancy: "Owner" },
+                    "E-403": { owner: "Chetan N Patel", amount: 2600, occupancy: "Owner" },
+                    "E-404": { owner: "Nathji Tripathi", amount: 2600, occupancy: "Owner" },
+                    "E-501": { owner: "Alok M Dugar", amount: 2600, occupancy: "Owner" },
+                    "E-502": { owner: "Alok M Dugar", amount: 2600, occupancy: "Owner" },
+                    "E-503": { owner: "Neelima P Joshi", amount: 2200, occupancy: "Owner" },
+                    "E-504": { owner: "Rajesh H Mehta", amount: 2600, occupancy: "Owner" }
+                };
+                localStorage.setItem('flatMasterData', JSON.stringify(FLAT_MASTER_DATA));
+            }
+        }
+
+        function populateFlatDropdowns() {
+            const flatSelect = document.getElementById('flat-no');
+            const masterFlatSelect = document.getElementById('master-flat-select');
+            
+            flatSelect.innerHTML = '<option value="">Select Flat</option>';
+            masterFlatSelect.innerHTML = '<option value="">Select Flat to Edit</option>';
+
+            for (const flatNo in FLAT_MASTER_DATA) {
+                const details = FLAT_MASTER_DATA[flatNo];
+                const optionText = `${flatNo} (${details.owner})`;
+                
+                const paymentOption = new Option(optionText, flatNo);
+                flatSelect.add(paymentOption);
+                
+                const masterOption = new Option(optionText, flatNo);
+                masterFlatSelect.add(masterOption);
+            }
+            flatSelect.add(new Option('Misc (Other Payments Received)', 'Misc-Payments'));
+        }
+
+        function openFlatMasterModal() {
+            document.getElementById('flat-master-modal').style.display = 'flex';
+            populateFlatMasterForm();
+        }
+
+        function closeFlatMasterModal() {
+            document.getElementById('flat-master-modal').style.display = 'none';
+        }
+
+        function populateFlatMasterForm() {
+            const selectedFlat = document.getElementById('master-flat-select').value;
+            if (selectedFlat && FLAT_MASTER_DATA[selectedFlat]) {
+                const data = FLAT_MASTER_DATA[selectedFlat];
+                document.getElementById('master-owner-name').value = data.owner;
+                document.getElementById('master-occupancy').value = data.occupancy;
+                document.getElementById('master-maintenance-amount').value = data.amount;
+            } else {
+                 document.getElementById('master-owner-name').value = '';
+                 document.getElementById('master-occupancy').value = 'Owner';
+                 document.getElementById('master-maintenance-amount').value = '';
+            }
+        }
+
+        function saveFlatMasterChanges() {
+            const selectedFlat = document.getElementById('master-flat-select').value;
+            if (!selectedFlat) {
+                showNotification('Please select a flat to save changes.', true);
+                return;
+            }
+            
+            const newOwner = document.getElementById('master-owner-name').value;
+            const newOccupancy = document.getElementById('master-occupancy').value;
+            const newAmount = parseFloat(document.getElementById('master-maintenance-amount').value);
+
+            if (!newOwner || isNaN(newAmount) || newAmount <= 0) {
+                showNotification('Owner name and a valid positive amount are required.', true);
+                return;
+            }
+
+            FLAT_MASTER_DATA[selectedFlat] = {
+                owner: newOwner,
+                amount: newAmount,
+                occupancy: newOccupancy
+            };
+
+            localStorage.setItem('flatMasterData', JSON.stringify(FLAT_MASTER_DATA));
+
+            populateFlatDropdowns();
+            generateFlatGrid();
+            updateAllUI(ALL_RECORDS);
+
+            showNotification('Flat master details updated successfully!');
+            closeFlatMasterModal();
+        }
+
+    </script>
+     <footer>
+        Copyrights &copy; 2024 All rights reserved by Jignesh R. Patel
+    </footer>
+</body>
+</html>
+
+
